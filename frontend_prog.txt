@@ -22,3 +22,6 @@ Work to finish next week:
   - Work with the backend team to connect real Circle wallet login and real USDC payments.
   - Save accounts, posts and purchases in Supabase instead of the browser.
   - Upload post pictures to real storage instead of the browser.
+  - Send real verification emails and set up a real creator check.
+  - Add a tipping button for creators (check with Akash).
+  - Fix bugs and make sure every page works well on phones.
