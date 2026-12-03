@@ -71,9 +71,14 @@ export default function Navbar() {
           <div className="flex items-center gap-2">
             {/* Account */}
             {ready && !user && (
-              <Link href="/login" className="hidden px-3 py-2 text-sm text-[#B9BAAE] transition hover:text-white sm:inline">
-                Log in
-              </Link>
+              <>
+                <Link href="/login" className="px-3 py-2 text-sm text-[#B9BAAE] transition hover:text-white">
+                  Log in
+                </Link>
+                <Link href="/signup" className="hidden rounded-full border border-[#656957] px-4 py-2 text-sm transition hover:border-[#D5F36A] hover:text-[#D5F36A] sm:inline-block">
+                  Sign up
+                </Link>
+              </>
             )}
             {ready && user && (
               <div className="relative">
