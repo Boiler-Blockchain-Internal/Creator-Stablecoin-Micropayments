@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import type { ContentItem } from "@/lib/types";
-import { content, formatPrice } from "@/lib/mockData";
+import { formatPrice } from "@/lib/mockData";
+import { useContent } from "@/lib/content";
 import { shortAddress, useWallet } from "@/lib/wallet";
 import ContentCard from "@/components/ContentCard";
 import PurchaseModal from "@/components/PurchaseModal";
@@ -16,6 +17,7 @@ export default function LibraryPage() {
   const { address, balance, library, purchases, connect, connecting } = useWallet();
   const [tab, setTab] = useState<Tab>("library");
   const [openItem, setOpenItem] = useState<ContentItem | null>(null);
+  const { posts: content } = useContent();
 
   const owned = content.filter((item) => library.includes(item.id));
   const totalSpent = purchases

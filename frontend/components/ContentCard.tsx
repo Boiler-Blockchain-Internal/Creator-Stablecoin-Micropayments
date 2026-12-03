@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ContentItem } from "@/lib/types";
 import { formatPrice } from "@/lib/mockData";
 import { useWallet } from "@/lib/wallet";
+import { useIsMine } from "@/lib/account";
 
 type Props = {
   item: ContentItem;
@@ -13,7 +14,8 @@ type Props = {
 
 export default function ContentCard({ item, index, onOpen }: Props) {
   const { owns } = useWallet();
-  const unlocked = item.price === 0 || owns(item.id);
+  const mine = useIsMine(item);
+  const unlocked = item.price === 0 || owns(item.id) || mine;
 
   return (
     <article className="group">
@@ -44,12 +46,12 @@ export default function ContentCard({ item, index, onOpen }: Props) {
 
         <span
           className={`absolute bottom-4 right-4 rounded-full px-3 py-2 text-sm font-semibold ${
-            owns(item.id)
+            mine || owns(item.id)
               ? "bg-[#171914] text-[#D5F36A]"
               : "bg-[#D5F36A] text-[#171914]"
           }`}
         >
-          {owns(item.id) ? "✓ In library" : formatPrice(item.price)}
+          {mine ? "Your post" : owns(item.id) ? "✓ In library" : formatPrice(item.price)}
         </span>
       </button>
 

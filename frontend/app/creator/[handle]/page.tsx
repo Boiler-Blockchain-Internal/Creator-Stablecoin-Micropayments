@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import type { ContentItem } from "@/lib/types";
-import { content } from "@/lib/mockData";
+import { useContent } from "@/lib/content";
+import { useAccount } from "@/lib/account";
 import ContentCard from "@/components/ContentCard";
 import PurchaseModal from "@/components/PurchaseModal";
 
@@ -15,8 +16,16 @@ export default function CreatorPage() {
   const { handle } = useParams<{ handle: string }>();
   const [openItem, setOpenItem] = useState<ContentItem | null>(null);
 
-  const works = content.filter((item) => item.creatorHandle === handle);
-  const creatorName = works[0]?.creator;
+  const { posts } = useContent();
+  const { findCreator, ready } = useAccount();
+  const account = findCreator(handle);
+
+  const works = posts.filter((item) => item.creatorHandle === handle);
+  const creatorName = account?.name ?? works[0]?.creator;
+  // Sample creators count as verified; new accounts once approved.
+  const verified = account ? account.verified : works.length > 0;
+
+  if (!ready) return <main className="min-h-screen bg-[#F2F0E7]" />;
 
   if (!creatorName) {
     return (
@@ -47,9 +56,9 @@ export default function CreatorPage() {
             <h1 className="mt-1 text-4xl font-medium tracking-tight sm:text-5xl">
               {creatorName}
             </h1>
-            <p className="mt-3 flex items-center gap-2 text-xs uppercase tracking-widest text-[#D5F36A]">
-              <span className="h-2 w-2 rounded-full bg-[#D5F36A]" />
-              Verified creator
+            <p className={`mt-3 flex items-center gap-2 text-xs uppercase tracking-widest ${verified ? "text-[#D5F36A]" : "text-[#B9BAAE]"}`}>
+              <span className={`h-2 w-2 rounded-full ${verified ? "bg-[#D5F36A]" : "bg-[#B9BAAE]"}`} />
+              {verified ? "Verified creator" : "Verification pending"}
             </p>
           </div>
           <div className="flex gap-8 text-sm">
@@ -66,6 +75,9 @@ export default function CreatorPage() {
       </section>
 
       <div className="mx-auto max-w-7xl px-6 py-14 lg:px-10">
+        {works.length === 0 && (
+          <p className="py-10 text-center text-[#747566]">No posts yet. Check back soon.</p>
+        )}
         <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
           {works.map((item, i) => (
             <ContentCard key={item.id} item={item} index={i} onOpen={setOpenItem} />

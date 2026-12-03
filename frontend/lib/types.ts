@@ -13,6 +13,8 @@ export type ContentItem = {
   label: string;
   image: string;
   description: string;
+  createdAt?: string; // ISO date, set for posts published in the app
+  userCreated?: boolean; // true for posts a creator published (not sample data)
 };
 
 export type PurchaseStatus = "pending" | "confirmed" | "failed";
@@ -24,4 +26,19 @@ export type Purchase = {
   txHash: string;
   status: PurchaseStatus;
   createdAt: string; // ISO date
+};
+
+export type Role = "buyer" | "creator";
+
+// A signed-up user, without the password.
+export type Account = {
+  id: string;
+  name: string;
+  email: string;
+  handle: string; // used in /creator/<handle>
+  role: Role;
+  socialLink?: string; // creators: Instagram / TikTok / portfolio link for verification
+  verified: boolean; // creators: approved as a real person (no bots)
+  emailVerified: boolean;
+  createdAt: string;
 };

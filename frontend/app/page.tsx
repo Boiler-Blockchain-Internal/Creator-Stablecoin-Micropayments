@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import type { ContentItem } from "@/lib/types";
-import { categories, content } from "@/lib/mockData";
+import Link from "next/link";
+import { categories } from "@/lib/mockData";
+import { useContent } from "@/lib/content";
+import { useAccount } from "@/lib/account";
 import ContentCard from "@/components/ContentCard";
 import PurchaseModal from "@/components/PurchaseModal";
 
@@ -15,10 +18,13 @@ export default function Home() {
   const [priceFilter, setPriceFilter] = useState<PriceFilter>("all");
   const [sort, setSort] = useState<Sort>("newest");
   const [openItem, setOpenItem] = useState<ContentItem | null>(null);
+  const { posts } = useContent();
+  const { user, viewAsBuyer } = useAccount();
+  const isCreator = user?.role === "creator" && !viewAsBuyer;
 
   const query = search.trim().toLowerCase();
 
-  const filteredContent = content
+  const filteredContent = posts
     .filter((item) => {
       const matchesSearch =
         item.title.toLowerCase().includes(query) ||
@@ -200,12 +206,12 @@ export default function Home() {
               Share your process, publish your work, and let people support the things
               you create. You make the work. Your audience decides what it means to them.
             </p>
-            <button
-              disabled
-              className="mt-7 cursor-not-allowed rounded-full bg-[#D5F36A]/70 px-6 py-3 text-sm font-semibold text-[#171914]"
+            <Link
+              href={isCreator ? "/publish" : user ? "/dashboard" : "/signup"}
+              className="mt-7 inline-block rounded-full bg-[#D5F36A] px-6 py-3 text-sm font-semibold text-[#171914] transition hover:bg-[#e3fa91]"
             >
-              Creator tools coming soon
-            </button>
+              {isCreator ? "Publish a new post ↗" : "Start creating ↗"}
+            </Link>
           </div>
         </div>
       </section>

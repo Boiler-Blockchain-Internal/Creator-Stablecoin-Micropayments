@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import type { ContentItem } from "@/lib/types";
 import { formatPrice } from "@/lib/mockData";
+import Link from "next/link";
 import { useWallet } from "@/lib/wallet";
+import { useIsMine } from "@/lib/account";
 
 type Step = "details" | "paying" | "done" | "error";
 
@@ -19,6 +21,7 @@ type Props = {
 export default function PurchaseModal({ item, onClose }: Props) {
   const { address, balance, connecting, connect, purchase, saveFree, owns } =
     useWallet();
+  const mine = useIsMine(item);
   const [step, setStep] = useState<Step>("details");
   const [error, setError] = useState("");
   const [txHash, setTxHash] = useState("");
@@ -41,7 +44,7 @@ export default function PurchaseModal({ item, onClose }: Props) {
 
   const owned = owns(item.id);
   const isFree = item.price === 0;
-  const unlocked = isFree || owned;
+  const unlocked = isFree || owned || mine;
 
   async function handlePay() {
     if (!item) return;
@@ -97,8 +100,21 @@ export default function PurchaseModal({ item, onClose }: Props) {
           <p className="mt-4 text-sm leading-6 text-[#45483C]">{item.description}</p>
 
           <div className="mt-6 border-t border-[#D7D6CA] pt-6">
+            {/* The creator's own post */}
+            {mine && (
+              <div className="flex items-center justify-between gap-4">
+                <p className="text-sm text-[#45483C]">This is your post. Buyers see it {isFree ? "for free" : `for ${formatPrice(item.price)}`}.</p>
+                <Link
+                  href={`/edit/${item.id}`}
+                  className="shrink-0 rounded-full bg-[#171914] px-5 py-3 text-sm font-semibold text-[#F2F0E7]"
+                >
+                  Edit post
+                </Link>
+              </div>
+            )}
+
             {/* Already unlocked */}
-            {unlocked && step !== "done" && (
+            {unlocked && !mine && step !== "done" && (
               <div className="flex items-center justify-between gap-4">
                 <p className="text-sm text-[#45483C]">
                   {owned ? "✓ This is in your library." : "This piece is free."}
