@@ -2,7 +2,23 @@ Frontend Progress Documentation:
 Please write your name when editing, so we know who is doing what!
 
 
-10/15/2026:
+12/03/2026: Front End Team: Charan Kristem, Ben Lopez, Shreevar Gupta
 
 Work Accomplished/Discussed:
+  - Set up the website in the frontend folder using Next.js, React, TypeScript and Tailwind CSS.
+  - Homepage: shows all posts, with search, category filters, a free/paid filter and sorting by price.
+  - Wallet: added a "Connect wallet" button that shows the wallet address and USDC balance.
+  - Locked posts: paid posts are blurry with a lock until someone buys them.
+  - Buying: clicking a post opens a popup where the user connects a wallet, pays and unlocks the post. Free posts can be added to the library.
+  - My library page: shows the posts a user owns and their payment history.
+  - Creator pages: each creator has a profile page with their posts and a verified badge.
+  - Sign up and log in: users can sign up as a buyer or a creator. Creators add a social media link so we can check they are real. Users verify their email with a 6-digit code.
+  - Publish form: creators can post with a title, description, picture, and a free or USDC price, with a live preview.
+  - Creator dashboard: shows money earned, sales and posts, lets creators edit or delete posts, and has a "view the site as a buyer" button.
+  - Renamed the site to "Creator Support".
+  - Note: payments, emails and creator approval are fake for now (demo only). Accounts, posts and purchases are only saved in the user's     browser until the backend is connected.
+
 Work to finish next week:
+  - Work with the backend team to connect real Circle wallet login and real USDC payments.
+  - Save accounts, posts and purchases in Supabase instead of the browser.
+  - Upload post pictures to real storage instead of the browser.
