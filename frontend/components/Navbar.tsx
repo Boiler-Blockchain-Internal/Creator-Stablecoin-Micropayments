@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { shortAddress, useWallet } from "@/lib/wallet";
 import { useAccount } from "@/lib/account";
+import { Avatar } from "./ui";
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -87,10 +88,10 @@ export default function Navbar() {
                     setAccountOpen((o) => !o);
                     setWalletOpen(false);
                   }}
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-[#45483C] text-sm font-semibold transition hover:border-[#D5F36A]"
+                  className="rounded-full border border-[#45483C] transition hover:border-[#D5F36A]"
                   aria-label="Account menu"
                 >
-                  {user.name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase()}
+                  <Avatar name={user.name} src={user.avatar} className="h-10 w-10 text-sm" />
                 </button>
                 {accountOpen && (
                   <div className="absolute right-0 z-20 mt-2 w-60 rounded-2xl border border-[#45483C] bg-[#20231C] p-2 text-sm shadow-xl">
@@ -108,6 +109,14 @@ export default function Navbar() {
                         </Link>
                       ))}
                     </div>
+                    {user.role === "creator" && !viewAsBuyer && (
+                      <Link href={`/creator/${user.handle}`} onClick={closeMenus} className="block rounded-xl px-3 py-2 hover:bg-[#2B2E25]">
+                        View my profile
+                      </Link>
+                    )}
+                    <Link href="/settings" onClick={closeMenus} className="block rounded-xl px-3 py-2 hover:bg-[#2B2E25]">
+                      Edit profile
+                    </Link>
                     {user.role === "creator" && (
                       <button
                         onClick={() => {

@@ -8,6 +8,7 @@ import { useContent } from "@/lib/content";
 import { useAccount } from "@/lib/account";
 import ContentCard from "@/components/ContentCard";
 import PurchaseModal from "@/components/PurchaseModal";
+import { Avatar } from "@/components/ui";
 
 // Creator profile page: /creator/mayachen
 // Later this reads from a Supabase "profiles" table by handle.
@@ -17,8 +18,9 @@ export default function CreatorPage() {
   const [openItem, setOpenItem] = useState<ContentItem | null>(null);
 
   const { posts } = useContent();
-  const { findCreator, ready } = useAccount();
+  const { findCreator, ready, user, viewAsBuyer } = useAccount();
   const account = findCreator(handle);
+  const isOwnProfile = Boolean(account && user && !viewAsBuyer && user.id === account.id);
 
   const works = posts.filter((item) => item.creatorHandle === handle);
   const creatorName = account?.name ?? works[0]?.creator;
@@ -38,19 +40,13 @@ export default function CreatorPage() {
     );
   }
 
-  const initials = creatorName
-    .split(" ")
-    .map((n) => n[0])
-    .join("");
   const paidCount = works.filter((w) => w.price > 0).length;
 
   return (
     <main className="min-h-screen bg-[#F2F0E7] text-[#171914]">
       <section className="bg-[#171914] text-[#F2F0E7]">
         <div className="mx-auto flex max-w-7xl flex-col gap-6 px-6 py-14 sm:flex-row sm:items-end lg:px-10">
-          <div className="flex h-24 w-24 items-center justify-center rounded-full bg-[#D5F36A] text-3xl font-semibold text-[#171914]">
-            {initials}
-          </div>
+          <Avatar name={creatorName} src={account?.avatar} className="h-24 w-24 bg-[#D5F36A] text-3xl text-[#171914]" />
           <div className="flex-1">
             <p className="text-sm text-[#B9BAAE]">@{handle}</p>
             <h1 className="mt-1 text-4xl font-medium tracking-tight sm:text-5xl">
@@ -60,6 +56,21 @@ export default function CreatorPage() {
               <span className={`h-2 w-2 rounded-full ${verified ? "bg-[#D5F36A]" : "bg-[#B9BAAE]"}`} />
               {verified ? "Verified creator" : "Verification pending"}
             </p>
+            {account?.bio && (
+              <p className="mt-4 max-w-xl whitespace-pre-line text-sm leading-6 text-[#D7D6CA]">{account.bio}</p>
+            )}
+            <div className="mt-4 flex flex-wrap items-center gap-4 text-sm">
+              {account?.socialLink && (
+                <a href={account.socialLink} target="_blank" rel="noopener noreferrer nofollow" className="text-[#B9BAAE] underline underline-offset-4 hover:text-white">
+                  {account.socialLink.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}
+                </a>
+              )}
+              {isOwnProfile && (
+                <Link href="/settings" className="rounded-full border border-[#45483C] px-4 py-1.5 font-semibold hover:border-[#D5F36A]">
+                  Edit profile
+                </Link>
+              )}
+            </div>
           </div>
           <div className="flex gap-8 text-sm">
             <div>

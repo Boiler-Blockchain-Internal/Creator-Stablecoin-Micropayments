@@ -42,7 +42,8 @@ function Dashboard() {
     <>
       <p className="mt-3 text-sm text-[#747566]">
         Signed in as {user.name} ·{" "}
-        <Link href={`/creator/${user.handle}`} className="underline underline-offset-4">/creator/{user.handle}</Link>
+        <Link href={`/creator/${user.handle}`} className="underline underline-offset-4">/creator/{user.handle}</Link> ·{" "}
+        <Link href="/settings" className="underline underline-offset-4">Edit profile</Link>
       </p>
 
       {!user.verified && (
