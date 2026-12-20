@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useAccount } from "@/lib/account";
+import { initials } from "@/lib/image";
 
 // Shared styles for forms on the light (cream) pages.
 export const inputClass =
@@ -57,7 +58,22 @@ export function PageShell({
   );
 }
 
-function Notice({ title, text, action }: { title: string; text: string; action: ReactNode }) {
+// A profile picture, or the person's initials when there isn't one.
+// `className` sets the size and the colors used for the initials.
+export function Avatar({ name, src, className }: { name: string; src?: string; className: string }) {
+  return (
+    <div className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold ${className}`}>
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt="" className="h-full w-full object-cover" />
+      ) : (
+        initials(name)
+      )}
+    </div>
+  );
+}
+
+export function Notice({ title, text, action }: { title: string; text: string; action: ReactNode }) {
   return (
     <div className="mt-12 rounded-3xl border border-[#D7D6CA] p-10 text-center">
       <p className="text-xl">{title}</p>

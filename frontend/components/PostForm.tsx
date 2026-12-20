@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import type { Category, ContentItem } from "@/lib/types";
 import type { PostInput } from "@/lib/content";
 import { categories, formatPrice } from "@/lib/mockData";
+import { readImage } from "@/lib/image";
 import { Field, accentButton, inputClass } from "./ui";
 
 /*
@@ -21,30 +22,6 @@ type Props = {
 const MAX_IMAGE_SIDE = 1400; // px, keeps uploads small enough to save in the browser
 const MIN_PRICE = 0.5;
 const MAX_PRICE = 100;
-
-// Shrinks an uploaded picture and turns it into a data URL.
-function readImage(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error("Couldn't read that file."));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error("That file isn't a picture we can use."));
-      img.onload = () => {
-        const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(img.width, img.height));
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return reject(new Error("Couldn't process that picture."));
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL("image/jpeg", 0.82));
-      };
-      img.src = String(reader.result);
-    };
-    reader.readAsDataURL(file);
-  });
-}
 
 export default function PostForm({ initial, creatorName, submitLabel, onSubmit }: Props) {
   const [title, setTitle] = useState(initial?.title ?? "");
@@ -74,13 +51,9 @@ export default function PostForm({ initial, creatorName, submitLabel, onSubmit }
   async function handleFile(file: File | undefined) {
     if (!file) return;
     setImageError("");
-    if (!file.type.startsWith("image/")) {
-      setImageError("Please choose a picture (JPG, PNG, WebP).");
-      return;
-    }
     setLoadingImage(true);
     try {
-      setImage(await readImage(file));
+      setImage(await readImage(file, MAX_IMAGE_SIDE));
     } catch (e) {
       setImageError(e instanceof Error ? e.message : "Couldn't use that picture.");
     } finally {

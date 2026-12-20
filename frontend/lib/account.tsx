@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import type { Account, Role } from "./types";
+import { content as sampleContent } from "./mockData";
 
 /*
  * AccountProvider: sign up, log in, log out, email and creator verification.
@@ -21,10 +22,29 @@ import type { Account, Role } from "./types";
  *
  * TODO(backend): replace signUp / logIn / logOut / verifyEmail / approveCreator
  * with Supabase Auth (email + password, email verification) and a real
- * creator review step. The pages only use the functions below.
+ * creator review step, and updateProfile with an update to a "profiles"
+ * table. The pages only use the functions below.
  */
 
 type StoredAccount = Account & { passwordHash: string };
+
+export type ProfileInput = {
+  name: string;
+  avatar?: string;
+  // Creators only:
+  handle?: string;
+  bio?: string;
+  socialLink?: string;
+};
+
+export const MAX_BIO_LENGTH = 280;
+
+// Handles used by the sample posts, so nobody can take them.
+const SAMPLE_HANDLES = new Set(sampleContent.map((p) => p.creatorHandle));
+
+export function isValidSocialLink(link: string) {
+  return /^https?:\/\/\S+\.\S+/.test(link.trim());
+}
 
 type SignUpInput = {
   name: string;
@@ -46,6 +66,7 @@ type AccountContextValue = {
   sendEmailCode: () => string;
   verifyEmail: (code: string) => boolean;
   approveCreator: () => void;
+  updateProfile: (input: ProfileInput) => Account;
   findCreator: (handle: string) => Account | null;
 };
 
@@ -129,7 +150,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       const handle = makeHandle(input.handle || input.name);
       if (input.role === "creator") {
         if (!handle) throw new Error("Pick a username with letters or numbers.");
-        if (accounts.some((a) => a.handle === handle)) {
+        if (SAMPLE_HANDLES.has(handle) || accounts.some((a) => a.handle === handle)) {
           throw new Error("That username is taken. Try another one.");
         }
       }
@@ -193,6 +214,50 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     updateCurrent({ verified: true });
   }, [updateCurrent]);
 
+  // Throws an Error with a message to show the user if something is invalid.
+  const updateProfile = useCallback(
+    (input: ProfileInput) => {
+      if (!current) throw new Error("Log in to edit your profile.");
+      const name = input.name.trim();
+      if (!name) throw new Error("Enter your name.");
+      if (name.length > 60) throw new Error("Keep your name under 60 characters.");
+
+      const patch: Partial<StoredAccount> = { name, avatar: input.avatar || undefined };
+
+      if (current.role === "creator") {
+        const handle = makeHandle(input.handle ?? "");
+        if (!handle) throw new Error("Pick a username with letters or numbers.");
+        if (
+          handle !== current.handle &&
+          (SAMPLE_HANDLES.has(handle) || accounts.some((a) => a.id !== current.id && a.handle === handle))
+        ) {
+          throw new Error("That username is taken. Try another one.");
+        }
+
+        const bio = (input.bio ?? "").trim();
+        if (bio.length > MAX_BIO_LENGTH) {
+          throw new Error(`Keep your bio under ${MAX_BIO_LENGTH} characters.`);
+        }
+
+        const socialLink = (input.socialLink ?? "").trim();
+        if (!isValidSocialLink(socialLink)) {
+          throw new Error("Add a link to your Instagram, TikTok or portfolio so we can verify you.");
+        }
+
+        patch.handle = handle;
+        patch.bio = bio || undefined;
+        patch.socialLink = socialLink;
+        // A new social link has to be checked again (no swapping in a
+        // different account after being approved).
+        if (socialLink !== current.socialLink) patch.verified = false;
+      }
+
+      updateCurrent(patch);
+      return publicAccount({ ...current, ...patch });
+    },
+    [accounts, current, updateCurrent]
+  );
+
   const findCreator = useCallback(
     (handle: string) => {
       const found = accounts.find((a) => a.role === "creator" && a.handle === handle);
@@ -214,6 +279,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         sendEmailCode,
         verifyEmail,
         approveCreator,
+        updateProfile,
         findCreator,
       }}
     >

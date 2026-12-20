@@ -38,6 +38,8 @@ export type Account = {
   handle: string; // used in /creator/<handle>
   role: Role;
   socialLink?: string; // creators: Instagram / TikTok / portfolio link for verification
+  bio?: string; // creators: short "about me" shown on their profile
+  avatar?: string; // profile picture (data URL for now, a Storage URL later)
   verified: boolean; // creators: approved as a real person (no bots)
   emailVerified: boolean;
   createdAt: string;

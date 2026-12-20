@@ -37,6 +37,7 @@ type ContentContextValue = {
   addPost: (input: PostInput, creator: { name: string; handle: string }) => ContentItem;
   updatePost: (id: number, input: PostInput) => void;
   deletePost: (id: number) => void;
+  renameCreator: (oldHandle: string, creator: { name: string; handle: string }) => void;
 };
 
 const ContentContext = createContext<ContentContextValue | null>(null);
@@ -98,8 +99,22 @@ export function ContentProvider({ children }: { children: ReactNode }) {
     setUserPosts((prev) => prev.filter((p) => p.id !== id));
   }, []);
 
+  // After a creator edits their profile, keep their posts pointing at it.
+  const renameCreator = useCallback(
+    (oldHandle: string, creator: { name: string; handle: string }) => {
+      setUserPosts((prev) =>
+        prev.map((p) =>
+          p.creatorHandle === oldHandle
+            ? { ...p, creator: creator.name, creatorHandle: creator.handle }
+            : p
+        )
+      );
+    },
+    []
+  );
+
   return (
-    <ContentContext.Provider value={{ posts, getPost, addPost, updatePost, deletePost }}>
+    <ContentContext.Provider value={{ posts, getPost, addPost, updatePost, deletePost, renameCreator }}>
       {children}
     </ContentContext.Provider>
   );
