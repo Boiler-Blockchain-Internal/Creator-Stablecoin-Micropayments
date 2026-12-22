@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import type { Role } from "@/lib/types";
 import { makeHandle, useAccount } from "@/lib/account";
+import { shortAddress, useWallet } from "@/lib/wallet";
 import { Field, PageShell, inputClass, primaryButton } from "@/components/ui";
 
 // Sign up for buyers and creators (planning doc: Log in / Sign Up).
 export default function SignUpPage() {
   const router = useRouter();
   const { user, signUp, sendEmailCode, verifyEmail } = useAccount();
+  const { address, connecting, connect } = useWallet();
   const [role, setRole] = useState<Role>("buyer");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -20,7 +22,7 @@ export default function SignUpPage() {
   const [socialLink, setSocialLink] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [step, setStep] = useState<"form" | "verify">("form");
+  const [step, setStep] = useState<"form" | "verify" | "wallet">("form");
   const [demoCode, setDemoCode] = useState("");
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState("");
@@ -52,7 +54,44 @@ export default function SignUpPage() {
   function handleVerify(e: FormEvent) {
     e.preventDefault();
     if (!verifyEmail(code)) return setCodeError("That code doesn't match. Check it and try again.");
+    setStep("wallet");
+  }
+
+  function finish() {
     router.push(role === "creator" ? "/dashboard" : "/#explore");
+  }
+
+  if (step === "wallet") {
+    return (
+      <PageShell eyebrow="Last step" title="Connect your wallet" narrow>
+        <p className="mt-4 text-sm leading-6 text-[#45483C]">
+          {role === "creator"
+            ? "Your wallet is where you receive USDC when people buy your posts or tip you."
+            : "Your wallet holds the USDC you use to unlock posts and tip creators."}
+        </p>
+        <div className="mt-8 rounded-3xl border border-[#D7D6CA] p-6">
+          {address ? (
+            <p className="text-sm">
+              <span className="font-semibold">✓ Wallet connected</span>
+              <span className="ml-2 font-mono text-[#747566]">{shortAddress(address)}</span>
+            </p>
+          ) : (
+            <button onClick={connect} disabled={connecting} className={primaryButton}>
+              {connecting ? "Connecting…" : "Connect wallet"}
+            </button>
+          )}
+          <p className="mt-3 text-xs text-[#858576]">Demo mode: this creates a test wallet with 25 test USDC.</p>
+        </div>
+        <div className="mt-6 flex flex-wrap items-center gap-4">
+          <button onClick={finish} className={primaryButton} disabled={!address}>
+            {role === "creator" ? "Go to my dashboard" : "Start exploring"}
+          </button>
+          {!address && (
+            <button onClick={finish} className="text-sm underline underline-offset-4">Skip for now</button>
+          )}
+        </div>
+      </PageShell>
+    );
   }
 
   if (step === "verify") {

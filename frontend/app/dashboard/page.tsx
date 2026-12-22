@@ -23,14 +23,20 @@ export default function DashboardPage() {
 function Dashboard() {
   const router = useRouter();
   const { user, approveCreator, setViewAsBuyer } = useAccount();
-  const { posts, deletePost } = useContent();
+  const { posts, deletePost, storageFull } = useContent();
   const { purchases } = useWallet();
   if (!user) return null;
 
   const myPosts = posts.filter((p) => p.userCreated && p.creatorHandle === user.handle);
   const myIds = new Set(myPosts.map((p) => p.id));
-  const sales = purchases.filter((p) => p.status === "confirmed" && myIds.has(p.itemId));
-  const earned = sales.reduce((sum, p) => sum + p.amount, 0);
+  const sales = purchases.filter(
+    (p) => p.status === "confirmed" && p.kind !== "tip" && myIds.has(p.itemId)
+  );
+  const tips = purchases.filter(
+    (p) => p.status === "confirmed" && p.kind === "tip" && p.creatorHandle === user.handle
+  );
+  const earnings = [...sales, ...tips].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const earned = earnings.reduce((sum, p) => sum + p.amount, 0);
   const paidCount = myPosts.filter((p) => p.price > 0).length;
 
   function viewAsBuyer() {
@@ -44,6 +50,13 @@ function Dashboard() {
         Signed in as {user.name} ·{" "}
         <Link href={`/creator/${user.handle}`} className="underline underline-offset-4">/creator/{user.handle}</Link>
       </p>
+
+      {storageFull && (
+        <div className="mt-8 rounded-3xl border border-[#A23B2A] bg-[#F3D5CF] p-5 text-sm text-[#5C1F14]">
+          <p className="font-semibold">Your browser is out of space for posts.</p>
+          <p className="mt-1">Your latest changes may not stay after a refresh. Try fewer or smaller photos, or delete an old post. This limit goes away once posts are saved online.</p>
+        </div>
+      )}
 
       {!user.verified && (
         <div className="mt-8 flex flex-col gap-4 rounded-3xl bg-[#171914] p-6 text-[#F2F0E7] sm:flex-row sm:items-center sm:justify-between">
@@ -61,8 +74,8 @@ function Dashboard() {
       <div className="mt-8 grid gap-4 sm:grid-cols-4">
         <Stat label="Total earned" value={`${earned.toFixed(2)} USDC`} highlight />
         <Stat label="Sales" value={String(sales.length)} />
-        <Stat label="Posts" value={String(myPosts.length)} />
-        <Stat label="Paid posts" value={String(paidCount)} />
+        <Stat label="Tips" value={String(tips.length)} />
+        <Stat label="Posts" value={`${myPosts.length} (${paidCount} paid)`} />
       </div>
 
       {/* Actions */}
@@ -97,6 +110,7 @@ function Dashboard() {
                   </p>
                 </div>
                 <div className="flex gap-2">
+                  <Link href={`/post/${post.id}`} className="rounded-full border border-[#D7D6CA] px-4 py-2 text-sm hover:border-[#171914]">View</Link>
                   <Link href={`/edit/${post.id}`} className="rounded-full border border-[#D7D6CA] px-4 py-2 text-sm hover:border-[#171914]">Edit</Link>
                   <button
                     onClick={() => {
@@ -113,25 +127,29 @@ function Dashboard() {
         </div>
       )}
 
-      {/* Recent sales */}
-      <h2 className="mt-14 text-2xl font-medium tracking-tight">Recent sales</h2>
-      {sales.length === 0 ? (
-        <p className="py-10 text-[#747566]">No sales yet. When someone unlocks one of your posts, it shows up here.</p>
+      {/* Recent earnings: sales and tips */}
+      <h2 className="mt-14 text-2xl font-medium tracking-tight">Recent earnings</h2>
+      {earnings.length === 0 ? (
+        <p className="py-10 text-[#747566]">Nothing yet. When someone unlocks one of your posts or sends you a tip, it shows up here.</p>
       ) : (
         <div className="mt-4 overflow-x-auto">
           <table className="w-full min-w-[520px] text-left text-sm">
             <thead className="text-xs uppercase tracking-widest text-[#747566]">
               <tr>
-                <th className="py-3 font-normal">Post</th>
+                <th className="py-3 font-normal">From</th>
                 <th className="py-3 font-normal">Date</th>
                 <th className="py-3 font-normal">Amount</th>
                 <th className="py-3 font-normal">Tx</th>
               </tr>
             </thead>
             <tbody>
-              {sales.map((s) => (
+              {earnings.map((s) => (
                 <tr key={s.id} className="border-t border-[#D7D6CA]">
-                  <td className="py-4 pr-4">{myPosts.find((p) => p.id === s.itemId)?.title}</td>
+                  <td className="max-w-[280px] truncate py-4 pr-4">
+                    {s.kind === "tip"
+                      ? `Tip${s.note ? ` · "${s.note}"` : ""}`
+                      : `Sale · ${myPosts.find((p) => p.id === s.itemId)?.title ?? "Removed post"}`}
+                  </td>
                   <td className="py-4 pr-4 text-[#747566]">{new Date(s.createdAt).toLocaleDateString()}</td>
                   <td className="py-4 pr-4">{formatPrice(s.amount)}</td>
                   <td className="py-4 font-mono text-xs text-[#747566]">{shortAddress(s.txHash)}</td>
@@ -142,7 +160,7 @@ function Dashboard() {
         </div>
       )}
       <p className="mt-6 text-xs text-[#858576]">
-        Demo mode: earnings count purchases made in this browser. The backend will track real sales across all buyers.
+        Demo mode: earnings count purchases and tips made in this browser. The backend will track real sales across all buyers.
       </p>
       <Link href={`/creator/${user.handle}`} className={`${primaryButton} mt-8 inline-block`}>View your public profile</Link>
     </>

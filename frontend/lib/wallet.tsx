@@ -15,7 +15,7 @@ import type { Purchase } from "./types";
  *
  * Right now everything is MOCKED so the frontend works without a backend:
  *   - connect() fakes a wallet address
- *   - purchase() fakes a transaction that confirms after ~1.5s
+ *   - purchase() and tip() fake a transaction that confirms after ~1.5s
  *   - purchases are saved in localStorage
  *
  * When the backend/wallet team is ready, only the three functions marked
@@ -31,6 +31,7 @@ type WalletContextValue = {
   connect: () => Promise<void>;
   disconnect: () => void;
   purchase: (itemId: number, amount: number) => Promise<Purchase>;
+  tip: (creatorHandle: string, amount: number, note?: string) => Promise<Purchase>;
   saveFree: (itemId: number) => void;
   owns: (itemId: number) => boolean;
 };
@@ -108,6 +109,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
       const pending: Purchase = {
         id: randomHex(12),
+        kind: "purchase",
         itemId,
         amount,
         txHash: `0x${randomHex(64)}`,
@@ -124,6 +126,35 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       );
       setBalance((b) => Math.round((b - amount) * 100) / 100);
       setLibrary((prev) => (prev.includes(itemId) ? prev : [...prev, itemId]));
+      return confirmed;
+    },
+    [address, balance]
+  );
+
+  // TODO(backend): replace with a real USDC transfer to the creator's wallet,
+  // confirmed by the backend, the same way as purchase().
+  const tip = useCallback(
+    async (creatorHandle: string, amount: number, note?: string) => {
+      if (!address) throw new Error("Connect a wallet first.");
+      if (!(amount > 0)) throw new Error("Pick an amount to tip.");
+      if (amount > balance) throw new Error("Not enough USDC in this wallet.");
+
+      const pending: Purchase = {
+        id: randomHex(12),
+        kind: "tip",
+        itemId: 0,
+        creatorHandle,
+        note: note?.trim() || undefined,
+        amount,
+        txHash: `0x${randomHex(64)}`,
+        status: "pending",
+        createdAt: new Date().toISOString(),
+      };
+      setPurchases((prev) => [pending, ...prev]);
+      await wait(1500);
+      const confirmed: Purchase = { ...pending, status: "confirmed" };
+      setPurchases((prev) => prev.map((p) => (p.id === pending.id ? confirmed : p)));
+      setBalance((b) => Math.round((b - amount) * 100) / 100);
       return confirmed;
     },
     [address, balance]
@@ -147,6 +178,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         connect,
         disconnect,
         purchase,
+        tip,
         saveFree,
         owns,
       }}

@@ -4,6 +4,7 @@ import { WalletProvider } from "@/lib/wallet";
 import { AccountProvider } from "@/lib/account";
 import { ContentProvider } from "@/lib/content";
 import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
 
 export const metadata: Metadata = {
   title: "Creator Support",
@@ -19,6 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <WalletProvider>
               <Navbar />
               {children}
+              <Footer />
             </WalletProvider>
           </ContentProvider>
         </AccountProvider>

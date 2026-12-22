@@ -11,15 +11,23 @@ import PurchaseModal from "@/components/PurchaseModal";
 // Buyer: "view Transaction History", "view Purchased Media History",
 // "view Personal Library of Saved Media" from the planning doc.
 
-type Tab = "library" | "history";
+type Tab = "purchased" | "saved" | "history";
 
 export default function LibraryPage() {
   const { address, balance, library, purchases, connect, connecting } = useWallet();
-  const [tab, setTab] = useState<Tab>("library");
+  const [tab, setTab] = useState<Tab>("purchased");
   const [openItem, setOpenItem] = useState<ContentItem | null>(null);
   const { posts: content } = useContent();
 
   const owned = content.filter((item) => library.includes(item.id));
+  // Purchased media history: paid posts you bought.
+  const purchasedIds = new Set(
+    purchases.filter((p) => p.status === "confirmed" && p.kind !== "tip").map((p) => p.itemId)
+  );
+  const purchased = owned.filter((item) => purchasedIds.has(item.id));
+  // Personal library of saved media: free posts you added.
+  const saved = owned.filter((item) => !purchasedIds.has(item.id));
+  const shown = tab === "purchased" ? purchased : saved;
   const totalSpent = purchases
     .filter((p) => p.status === "confirmed")
     .reduce((sum, p) => sum + p.amount, 0);
@@ -56,17 +64,18 @@ export default function LibraryPage() {
             </div>
 
             {/* Tabs */}
-            <div className="mt-10 flex gap-2 border-b border-[#D7D6CA]">
+            <div className="mt-10 flex gap-1 overflow-x-auto border-b border-[#D7D6CA] sm:gap-2">
               {(
                 [
-                  ["library", `Library (${owned.length})`],
+                  ["purchased", `Purchased (${purchased.length})`],
+                  ["saved", `Saved (${saved.length})`],
                   ["history", `Transactions (${purchases.length})`],
                 ] as const
               ).map(([key, label]) => (
                 <button
                   key={key}
                   onClick={() => setTab(key)}
-                  className={`-mb-px border-b-2 px-4 py-3 text-sm transition ${
+                  className={`-mb-px shrink-0 border-b-2 px-3 py-3 text-sm transition sm:px-4 ${
                     tab === key
                       ? "border-[#171914] font-semibold"
                       : "border-transparent text-[#747566] hover:text-[#171914]"
@@ -77,12 +86,18 @@ export default function LibraryPage() {
               ))}
             </div>
 
-            {tab === "library" &&
-              (owned.length === 0 ? (
-                <Empty text="Nothing here yet. Unlock or save something from Explore." />
+            {tab !== "history" &&
+              (shown.length === 0 ? (
+                <Empty
+                  text={
+                    tab === "purchased"
+                      ? "No purchases yet. Unlock a paid post from Explore."
+                      : "Nothing saved yet. Add a free post to your library from Explore."
+                  }
+                />
               ) : (
                 <div className="mt-8 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-                  {owned.map((item, i) => (
+                  {shown.map((item, i) => (
                     <ContentCard key={item.id} item={item} index={i} onOpen={setOpenItem} />
                   ))}
                 </div>
@@ -106,9 +121,13 @@ export default function LibraryPage() {
                     <tbody>
                       {purchases.map((p) => {
                         const item = content.find((c) => c.id === p.itemId);
+                        const label =
+                          p.kind === "tip"
+                            ? `Tip to @${p.creatorHandle}${p.note ? ` · "${p.note}"` : ""}`
+                            : item?.title ?? "Removed post";
                         return (
                           <tr key={p.id} className="border-t border-[#D7D6CA]">
-                            <td className="py-4 pr-4">{item?.title ?? "Unknown item"}</td>
+                            <td className="max-w-[260px] truncate py-4 pr-4">{label}</td>
                             <td className="py-4 pr-4 text-[#747566]">
                               {new Date(p.createdAt).toLocaleDateString()}
                             </td>

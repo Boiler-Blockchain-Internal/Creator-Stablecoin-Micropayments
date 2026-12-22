@@ -47,6 +47,7 @@ type AccountContextValue = {
   verifyEmail: (code: string) => boolean;
   approveCreator: () => void;
   findCreator: (handle: string) => Account | null;
+  updateProfile: (patch: Pick<Account, "name"> & Partial<Pick<Account, "bio" | "avatar" | "socialLink">>) => void;
 };
 
 const AccountContext = createContext<AccountContextValue | null>(null);
@@ -193,6 +194,19 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     updateCurrent({ verified: true });
   }, [updateCurrent]);
 
+  // TODO(backend): save to a Supabase "profiles" table.
+  const updateProfile = useCallback(
+    (patch: Pick<Account, "name"> & Partial<Pick<Account, "bio" | "avatar" | "socialLink">>) => {
+      updateCurrent({
+        name: patch.name.trim(),
+        bio: patch.bio?.trim() || undefined,
+        avatar: patch.avatar || undefined,
+        socialLink: patch.socialLink?.trim() || undefined,
+      });
+    },
+    [updateCurrent]
+  );
+
   const findCreator = useCallback(
     (handle: string) => {
       const found = accounts.find((a) => a.role === "creator" && a.handle === handle);
@@ -215,6 +229,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         verifyEmail,
         approveCreator,
         findCreator,
+        updateProfile,
       }}
     >
       {children}

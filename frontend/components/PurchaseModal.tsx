@@ -6,6 +6,7 @@ import { formatPrice } from "@/lib/mockData";
 import Link from "next/link";
 import { useWallet } from "@/lib/wallet";
 import { useIsMine } from "@/lib/account";
+import TipButton from "./TipButton";
 
 type Step = "details" | "paying" | "done" | "error";
 
@@ -96,7 +97,15 @@ export default function PurchaseModal({ item, onClose }: Props) {
           <h2 id="purchase-title" className="mt-2 text-2xl font-medium tracking-tight">
             {item.title}
           </h2>
-          <p className="mt-1 text-sm text-[#747566]">by {item.creator}</p>
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-[#747566]">
+              by{" "}
+              <Link href={`/creator/${item.creatorHandle}`} onClick={onClose} className="underline-offset-4 hover:underline">
+                {item.creator}
+              </Link>
+            </p>
+            {!mine && <TipButton creatorName={item.creator} creatorHandle={item.creatorHandle} />}
+          </div>
           <p className="mt-4 text-sm leading-6 text-[#45483C]">{item.description}</p>
 
           <div className="mt-6 border-t border-[#D7D6CA] pt-6">
@@ -117,7 +126,10 @@ export default function PurchaseModal({ item, onClose }: Props) {
             {unlocked && !mine && step !== "done" && (
               <div className="flex items-center justify-between gap-4">
                 <p className="text-sm text-[#45483C]">
-                  {owned ? "✓ This is in your library." : "This piece is free."}
+                  {owned ? "✓ This is in your library." : "This piece is free."}{" "}
+                  <Link href={`/post/${item.id}`} onClick={onClose} className="font-semibold underline underline-offset-4">
+                    Open post
+                  </Link>
                 </p>
                 {isFree && !owned && (
                   <button
@@ -179,7 +191,12 @@ export default function PurchaseModal({ item, onClose }: Props) {
 
             {step === "done" && (
               <div className="text-sm">
-                <p className="font-semibold">✓ Unlocked. Enjoy.</p>
+                <p className="font-semibold">
+                  ✓ Unlocked. Enjoy.{" "}
+                  <Link href={`/post/${item.id}`} onClick={onClose} className="underline underline-offset-4">
+                    Open post
+                  </Link>
+                </p>
                 <p className="mt-2 break-all font-mono text-xs text-[#747566]">
                   Tx: {txHash}
                 </p>

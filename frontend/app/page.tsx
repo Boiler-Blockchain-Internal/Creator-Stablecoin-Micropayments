@@ -216,15 +216,6 @@ export default function Home() {
         </div>
       </section>
 
-      <footer id="about" className="border-t border-[#45483C]">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-6 py-7 text-sm text-[#B9BAAE] sm:flex-row sm:items-center sm:justify-between lg:px-10">
-          <p className="text-lg font-bold tracking-tight text-[#F2F0E7]">
-            creator support<span className="text-[#D5F36A]">.</span>
-          </p>
-          <p>Made for people who make things.</p>
-          <p>Independent Studio · Early preview</p>
-        </div>
-      </footer>
 
       <PurchaseModal item={openItem} onClose={() => setOpenItem(null)} />
     </main>

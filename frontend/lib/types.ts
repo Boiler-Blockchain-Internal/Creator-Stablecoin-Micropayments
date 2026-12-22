@@ -11,8 +11,9 @@ export type ContentItem = {
   category: Category;
   price: number; // in USDC (0 = free)
   label: string;
-  image: string;
+  image: string; // cover picture, shown blurred until unlocked
   description: string;
+  gallery?: string[]; // the paid content: behind-the-scenes photos, shown only once unlocked
   createdAt?: string; // ISO date, set for posts published in the app
   userCreated?: boolean; // true for posts a creator published (not sample data)
 };
@@ -21,7 +22,10 @@ export type PurchaseStatus = "pending" | "confirmed" | "failed";
 
 export type Purchase = {
   id: string;
-  itemId: number;
+  kind?: "purchase" | "tip"; // missing on older saved purchases = "purchase"
+  itemId: number; // 0 for tips
+  creatorHandle?: string; // set for tips: who received it
+  note?: string; // optional message sent with a tip
   amount: number;
   txHash: string;
   status: PurchaseStatus;
@@ -38,6 +42,8 @@ export type Account = {
   handle: string; // used in /creator/<handle>
   role: Role;
   socialLink?: string; // creators: Instagram / TikTok / portfolio link for verification
+  bio?: string; // short "about me" shown on the creator profile
+  avatar?: string; // profile picture (data URL for now)
   verified: boolean; // creators: approved as a real person (no bots)
   emailVerified: boolean;
   createdAt: string;

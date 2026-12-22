@@ -60,7 +60,11 @@ export default function ContentCard({ item, index, onOpen }: Props) {
           <p className="text-xs text-[#747566]">
             {item.category} / {String(index + 1).padStart(2, "0")}
           </p>
-          <h3 className="mt-2 text-xl font-medium tracking-tight">{item.title}</h3>
+          <h3 className="mt-2 text-xl font-medium tracking-tight">
+            <Link href={`/post/${item.id}`} className="hover:underline hover:underline-offset-4">
+              {item.title}
+            </Link>
+          </h3>
           <p className="mt-1 text-sm text-[#747566]">
             by{" "}
             <Link

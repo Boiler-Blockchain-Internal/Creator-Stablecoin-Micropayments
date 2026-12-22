@@ -4,11 +4,16 @@ import { useState, type FormEvent } from "react";
 import type { Category, ContentItem } from "@/lib/types";
 import type { PostInput } from "@/lib/content";
 import { categories, formatPrice } from "@/lib/mockData";
+import { readImage } from "@/lib/images";
 import { Field, accentButton, inputClass } from "./ui";
 
 /*
  * The publish / edit form from the planning doc (Creator > Publishes Content):
- * describe the content, choose free or a coin price, add a picture.
+ * describe the content, choose free or a coin price, add pictures.
+ *
+ * Content types V1 are pictures (behind the scenes):
+ *   - the cover picture is the preview everyone sees (blurred until unlocked)
+ *   - the photos inside are the content buyers unlock
  */
 
 type Props = {
@@ -18,33 +23,9 @@ type Props = {
   onSubmit: (input: PostInput) => void;
 };
 
-const MAX_IMAGE_SIDE = 1400; // px, keeps uploads small enough to save in the browser
 const MIN_PRICE = 0.5;
 const MAX_PRICE = 100;
-
-// Shrinks an uploaded picture and turns it into a data URL.
-function readImage(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error("Couldn't read that file."));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error("That file isn't a picture we can use."));
-      img.onload = () => {
-        const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(img.width, img.height));
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return reject(new Error("Couldn't process that picture."));
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL("image/jpeg", 0.82));
-      };
-      img.src = String(reader.result);
-    };
-    reader.readAsDataURL(file);
-  });
-}
+const MAX_GALLERY = 4; // keeps posts small enough to save in the browser for now
 
 export default function PostForm({ initial, creatorName, submitLabel, onSubmit }: Props) {
   const [title, setTitle] = useState(initial?.title ?? "");
@@ -54,7 +35,9 @@ export default function PostForm({ initial, creatorName, submitLabel, onSubmit }
   const [isPaid, setIsPaid] = useState((initial?.price ?? 1) > 0);
   const [price, setPrice] = useState(String(initial && initial.price > 0 ? initial.price : 2));
   const [image, setImage] = useState(initial?.image ?? "");
+  const [gallery, setGallery] = useState<string[]>(initial?.gallery ?? []);
   const [imageError, setImageError] = useState("");
+  const [galleryError, setGalleryError] = useState("");
   const [loadingImage, setLoadingImage] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
@@ -66,23 +49,36 @@ export default function PostForm({ initial, creatorName, submitLabel, onSubmit }
       isPaid && (!Number.isFinite(priceNumber) || priceNumber < MIN_PRICE || priceNumber > MAX_PRICE)
         ? `Pick a price between ${MIN_PRICE} and ${MAX_PRICE} USDC.`
         : "",
-    image: !image ? "Add a picture so your post stands out." : "",
+    image: !image ? "Add a cover picture so your post stands out." : "",
   };
   const hasErrors = Object.values(errors).some(Boolean);
   const finalPrice = isPaid ? Math.round(priceNumber * 100) / 100 : 0;
 
-  async function handleFile(file: File | undefined) {
+  async function handleCover(file: File | undefined) {
     if (!file) return;
     setImageError("");
-    if (!file.type.startsWith("image/")) {
-      setImageError("Please choose a picture (JPG, PNG, WebP).");
-      return;
-    }
     setLoadingImage(true);
     try {
-      setImage(await readImage(file));
+      setImage(await readImage(file, 1400));
     } catch (e) {
       setImageError(e instanceof Error ? e.message : "Couldn't use that picture.");
+    } finally {
+      setLoadingImage(false);
+    }
+  }
+
+  async function handleGallery(files: FileList | null) {
+    if (!files || files.length === 0) return;
+    setGalleryError("");
+    const room = MAX_GALLERY - gallery.length;
+    const picked = Array.from(files).slice(0, room);
+    if (files.length > room) setGalleryError(`You can add up to ${MAX_GALLERY} photos per post for now.`);
+    setLoadingImage(true);
+    try {
+      const done = await Promise.all(picked.map((f) => readImage(f, 1000, 0.78)));
+      setGallery((prev) => [...prev, ...done].slice(0, MAX_GALLERY));
+    } catch (e) {
+      setGalleryError(e instanceof Error ? e.message : "Couldn't use one of those pictures.");
     } finally {
       setLoadingImage(false);
     }
@@ -99,6 +95,7 @@ export default function PostForm({ initial, creatorName, submitLabel, onSubmit }
       label: (label.trim() || category).toUpperCase().slice(0, 24),
       price: finalPrice,
       image,
+      gallery,
     });
   }
 
@@ -128,11 +125,11 @@ export default function PostForm({ initial, creatorName, submitLabel, onSubmit }
           </Field>
         </div>
 
-        <Field label="Picture" hint="Behind-the-scenes photos work great. Large pictures are shrunk automatically." error={imageError || show("image")}>
+        <Field label="Cover picture" hint="The preview everyone sees. Paid posts show it blurred until someone buys." error={imageError || show("image")}>
           <div className="flex flex-wrap items-center gap-3">
             <label className="cursor-pointer rounded-full border border-[#171914] px-5 py-2.5 text-sm font-semibold hover:bg-[#171914] hover:text-[#F2F0E7]">
-              {loadingImage ? "Processing…" : image ? "Change picture" : "Upload a picture"}
-              <input type="file" accept="image/*" className="sr-only" onChange={(e) => handleFile(e.target.files?.[0])} />
+              {loadingImage ? "Processing…" : image ? "Change cover" : "Upload a cover"}
+              <input type="file" accept="image/*" className="sr-only" onChange={(e) => handleCover(e.target.files?.[0])} />
             </label>
             {image && (
               <button type="button" onClick={() => setImage("")} className="text-sm text-[#747566] underline underline-offset-4">
@@ -142,19 +139,52 @@ export default function PostForm({ initial, creatorName, submitLabel, onSubmit }
           </div>
         </Field>
 
+        <Field
+          label={`Photos inside this post (${gallery.length}/${MAX_GALLERY})`}
+          hint={isPaid ? "Behind-the-scenes photos buyers unlock after paying. Optional." : "Extra behind-the-scenes photos. Optional."}
+          error={galleryError}
+        >
+          <div className="space-y-3">
+            {gallery.length > 0 && (
+              <div className="grid grid-cols-4 gap-2">
+                {gallery.map((src, i) => (
+                  <div key={i} className="relative aspect-square overflow-hidden bg-[#E4E1D5]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={src} alt={`Photo ${i + 1}`} className="h-full w-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => setGallery((prev) => prev.filter((_, j) => j !== i))}
+                      aria-label={`Remove photo ${i + 1}`}
+                      className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-[#171914]/80 text-xs text-white"
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+            {gallery.length < MAX_GALLERY && (
+              <label className="inline-block cursor-pointer rounded-full border border-[#D7D6CA] px-5 py-2.5 text-sm font-semibold hover:border-[#171914]">
+                + Add photos
+                <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { handleGallery(e.target.files); e.target.value = ""; }} />
+              </label>
+            )}
+          </div>
+        </Field>
+
         <div>
           <span className="text-sm font-semibold">Price</span>
           <div className="mt-2 flex gap-2">
-            {[["Free", false], ["Paid", true]].map(([name, paid]) => (
+            {([["Free", false], ["Paid", true]] as const).map(([name, paid]) => (
               <button
-                key={String(name)}
+                key={name}
                 type="button"
-                onClick={() => setIsPaid(Boolean(paid))}
+                onClick={() => setIsPaid(paid)}
                 className={`rounded-full px-5 py-2.5 text-sm transition ${
                   isPaid === paid ? "bg-[#171914] text-[#F2F0E7]" : "border border-[#D7D6CA] hover:border-[#171914]"
                 }`}
               >
-                {String(name)}
+                {name}
               </button>
             ))}
           </div>
@@ -181,12 +211,12 @@ export default function PostForm({ initial, creatorName, submitLabel, onSubmit }
       {/* Live preview, the way buyers will see the card */}
       <aside className="lg:sticky lg:top-8 lg:self-start">
         <p className="text-xs uppercase tracking-widest text-[#747566]">Preview</p>
-        <div className="mt-3 relative aspect-[4/3] overflow-hidden bg-[#E4E1D5]">
+        <div className="relative mt-3 aspect-[4/3] overflow-hidden bg-[#E4E1D5]">
           {image ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={image} alt="" className="h-full w-full object-cover" />
           ) : (
-            <div className="flex h-full items-center justify-center text-sm text-[#858576]">Your picture shows here</div>
+            <div className="flex h-full items-center justify-center text-sm text-[#858576]">Your cover shows here</div>
           )}
           <span className="absolute left-4 top-4 bg-[#F2F0E7] px-3 py-1.5 text-[10px] font-semibold tracking-[0.15em]">
             {(label.trim() || category).toUpperCase().slice(0, 24)}
@@ -195,7 +225,10 @@ export default function PostForm({ initial, creatorName, submitLabel, onSubmit }
             {formatPrice(Number.isFinite(finalPrice) ? finalPrice : 0)}
           </span>
         </div>
-        <p className="mt-4 text-xs text-[#747566]">{category}</p>
+        <p className="mt-4 text-xs text-[#747566]">
+          {category}
+          {gallery.length > 0 && ` · ${gallery.length} photo${gallery.length === 1 ? "" : "s"} inside`}
+        </p>
         <h3 className="mt-2 text-xl font-medium tracking-tight">{title || "Your title"}</h3>
         <p className="mt-1 text-sm text-[#747566]">by {creatorName}</p>
       </aside>

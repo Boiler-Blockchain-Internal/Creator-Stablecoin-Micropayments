@@ -29,6 +29,7 @@ export type PostInput = {
   label: string;
   price: number;
   image: string;
+  gallery: string[];
 };
 
 type ContentContextValue = {
@@ -37,6 +38,8 @@ type ContentContextValue = {
   addPost: (input: PostInput, creator: { name: string; handle: string }) => ContentItem;
   updatePost: (id: number, input: PostInput) => void;
   deletePost: (id: number) => void;
+  renameCreator: (handle: string, name: string) => void;
+  storageFull: boolean; // true when the browser ran out of room to save posts
 };
 
 const ContentContext = createContext<ContentContextValue | null>(null);
@@ -46,6 +49,7 @@ const STORAGE_KEY = "creator-support-posts-v1";
 export function ContentProvider({ children }: { children: ReactNode }) {
   const [userPosts, setUserPosts] = useState<ContentItem[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [storageFull, setStorageFull] = useState(false);
 
   useEffect(() => {
     try {
@@ -61,8 +65,10 @@ export function ContentProvider({ children }: { children: ReactNode }) {
     if (!loaded) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(userPosts));
+      setStorageFull(false);
     } catch {
       // usually means the browser storage is full (large images)
+      setStorageFull(true);
     }
   }, [userPosts, loaded]);
 
@@ -98,8 +104,13 @@ export function ContentProvider({ children }: { children: ReactNode }) {
     setUserPosts((prev) => prev.filter((p) => p.id !== id));
   }, []);
 
+  // Keeps the creator name on posts in step when they edit their profile.
+  const renameCreator = useCallback((handle: string, name: string) => {
+    setUserPosts((prev) => prev.map((p) => (p.creatorHandle === handle ? { ...p, creator: name } : p)));
+  }, []);
+
   return (
-    <ContentContext.Provider value={{ posts, getPost, addPost, updatePost, deletePost }}>
+    <ContentContext.Provider value={{ posts, getPost, addPost, updatePost, deletePost, renameCreator, storageFull }}>
       {children}
     </ContentContext.Provider>
   );

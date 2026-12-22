@@ -8,6 +8,8 @@ import { useContent } from "@/lib/content";
 import { useAccount } from "@/lib/account";
 import ContentCard from "@/components/ContentCard";
 import PurchaseModal from "@/components/PurchaseModal";
+import TipButton from "@/components/TipButton";
+import Avatar from "@/components/Avatar";
 
 // Creator profile page: /creator/mayachen
 // Later this reads from a Supabase "profiles" table by handle.
@@ -38,19 +40,13 @@ export default function CreatorPage() {
     );
   }
 
-  const initials = creatorName
-    .split(" ")
-    .map((n) => n[0])
-    .join("");
   const paidCount = works.filter((w) => w.price > 0).length;
 
   return (
     <main className="min-h-screen bg-[#F2F0E7] text-[#171914]">
       <section className="bg-[#171914] text-[#F2F0E7]">
         <div className="mx-auto flex max-w-7xl flex-col gap-6 px-6 py-14 sm:flex-row sm:items-end lg:px-10">
-          <div className="flex h-24 w-24 items-center justify-center rounded-full bg-[#D5F36A] text-3xl font-semibold text-[#171914]">
-            {initials}
-          </div>
+          <Avatar name={creatorName} src={account?.avatar} size={96} />
           <div className="flex-1">
             <p className="text-sm text-[#B9BAAE]">@{handle}</p>
             <h1 className="mt-1 text-4xl font-medium tracking-tight sm:text-5xl">
@@ -60,8 +56,10 @@ export default function CreatorPage() {
               <span className={`h-2 w-2 rounded-full ${verified ? "bg-[#D5F36A]" : "bg-[#B9BAAE]"}`} />
               {verified ? "Verified creator" : "Verification pending"}
             </p>
+            {account?.bio && <p className="mt-4 max-w-xl text-sm leading-6 text-[#B9BAAE]">{account.bio}</p>}
           </div>
-          <div className="flex gap-8 text-sm">
+          <div className="flex flex-wrap items-end gap-8 text-sm">
+            <TipButton creatorName={creatorName} creatorHandle={handle} variant="dark" />
             <div>
               <p className="text-2xl">{works.length}</p>
               <p className="text-[#B9BAAE]">pieces</p>
